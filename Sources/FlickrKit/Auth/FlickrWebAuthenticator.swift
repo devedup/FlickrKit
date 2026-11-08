@@ -33,8 +33,8 @@ public final class FlickrWebAuthenticator: NSObject {
     ///   - permission: The access to ask for.
     ///   - prefersEphemeralSession: `true` doesn't share cookies with Safari, so the user always
     ///     sees Flickr's login form. Defaults to `false`, which lets a user already signed in to
-    ///     Flickr in Safari just tap OK.
-    ///   - anchor: The window to present over.
+    ///     Flickr in Safari just tap OK. Ignored on tvOS, which has no such choice.
+    ///   - anchor: The window to present over. Ignored on tvOS, where the system decides.
     /// - Throws: ``FlickrError/signInCancelled`` if the user closes the window.
     public func signIn(
         callbackURL: URL,
@@ -56,9 +56,12 @@ public final class FlickrWebAuthenticator: NSObject {
         return try await client.completeSignIn(callbackURL: redirect)
     }
 
-    /// Closes the sign-in window if one is showing.
+    /// Closes the sign-in window if one is showing. Does nothing on tvOS, where a session can't be
+    /// cancelled by the app.
     public func cancel() {
+        #if !os(tvOS)
         session?.cancel()
+        #endif
     }
 
     private func present(_ url: URL, callbackScheme: String, ephemeral: Bool, anchor: ASPresentationAnchor) async throws(FlickrError) -> URL {
@@ -80,8 +83,10 @@ public final class FlickrWebAuthenticator: NSObject {
                     continuation.resume(returning: .failure(.signInFailed(message: description)))
                 }
             }
+            #if !os(tvOS)
             session.presentationContextProvider = self
             session.prefersEphemeralWebBrowserSession = ephemeral
+            #endif
             self.session = session
             if !session.start() {
                 continuation.resume(returning: .failure(.signInFailed(message: "Couldn't open the sign-in window.")))
@@ -91,6 +96,7 @@ public final class FlickrWebAuthenticator: NSObject {
     }
 }
 
+#if !os(tvOS)
 extension FlickrWebAuthenticator: ASWebAuthenticationPresentationContextProviding {
     public nonisolated func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
         MainActor.assumeIsolated {
@@ -98,4 +104,5 @@ extension FlickrWebAuthenticator: ASWebAuthenticationPresentationContextProvidin
         }
     }
 }
+#endif
 #endif

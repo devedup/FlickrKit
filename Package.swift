@@ -8,7 +8,8 @@ let package = Package(
     name: "FlickrKit",
     platforms: [
         .iOS(.v17),
-        .macOS(.v14)
+        .macOS(.v14),
+        .tvOS(.v17)
     ],
     products: [
         .library(name: "FlickrKit", targets: ["FlickrKit"])
